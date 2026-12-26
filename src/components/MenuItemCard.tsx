@@ -1,12 +1,10 @@
 'use client';
 
 import React, { memo } from 'react';
-import { Plus, Minus, Flame, Star, Tag, Clock } from 'lucide-react';
+import { Plus, Minus, Flame, Star, Tag, Clock, SlidersHorizontal } from 'lucide-react';
+import { toast } from 'sonner';
 import { MenuItem } from '@/types/pos';
 import { useCartStore } from '@/store/useCartStore';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -16,13 +14,13 @@ interface MenuItemCardProps {
 export const MenuItemCard: React.FC<MenuItemCardProps> = memo(({ item, onOpenCustomize }) => {
   const { cartItems, addToCart, updateQuantity } = useCartStore();
 
-  // Find total quantity of this menu item in cart
   const itemInCartCount = cartItems
     .filter((ci) => ci.menuItem.id === item.id)
     .reduce((acc, ci) => acc + ci.quantity, 0);
 
-  const hasOptions = (item.variantGroups && item.variantGroups.length > 0) || 
-                     (item.addOnGroups && item.addOnGroups.length > 0);
+  const hasOptions =
+    (item.variantGroups && item.variantGroups.length > 0) ||
+    (item.addOnGroups && item.addOnGroups.length > 0);
 
   const isAvailable = item.isAvailable !== false;
 
@@ -33,6 +31,7 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = memo(({ item, onOpenCus
       onOpenCustomize(item);
     } else {
       addToCart(item);
+      toast.success(`${item.name} ditambahkan ke keranjang`);
     }
   };
 
@@ -45,154 +44,178 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = memo(({ item, onOpenCus
     }
   };
 
-  const formatRupiah = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
+  const formatRupiah = (amount: number) =>
+    new Intl.NumberFormat('id-ID', {
       style: 'currency',
       currency: 'IDR',
       maximumFractionDigits: 0,
     }).format(amount);
+
+  const primaryTag = item.tags?.[0];
+
+  const renderTagBadge = () => {
+    if (!primaryTag) return null;
+
+    const styles: Record<string, { bg: string; icon: React.ReactNode }> = {
+      Terlaris: {
+        bg: 'bg-[#181412]/80 text-gold-100 border-white/15',
+        icon: <Star className="w-2.5 h-2.5 text-gold-500 fill-gold-500" />,
+      },
+      Rekomendasi: {
+        bg: 'bg-[#181412]/80 text-white border-white/15',
+        icon: <Star className="w-2.5 h-2.5 text-gold-500 fill-gold-500" />,
+      },
+      Hemat: {
+        bg: 'bg-forest-600/90 text-white border-emerald-300/25',
+        icon: <Tag className="w-2.5 h-2.5" />,
+      },
+      Pedas: {
+        bg: 'bg-brand-600/90 text-white border-brand-300/25',
+        icon: <Flame className="w-2.5 h-2.5 fill-white" />,
+      },
+      Baru: {
+        bg: 'bg-ink-primary/85 text-white border-white/15',
+        icon: null,
+      },
+    };
+
+    const cfg = styles[primaryTag] || {
+      bg: 'bg-[#181412]/80 text-white border-white/15',
+      icon: null,
+    };
+
+    return (
+      <span
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide backdrop-blur-md border shadow-xs ${cfg.bg}`}
+      >
+        {cfg.icon}
+        <span>{primaryTag}</span>
+      </span>
+    );
   };
 
   return (
-    <Card
+    <article
       onClick={() => {
         if (!isAvailable) return;
         onOpenCustomize(item);
       }}
-      className={`group relative bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs transition-all duration-200 flex flex-col justify-between p-0 h-full ${
-        isAvailable 
-          ? 'hover:shadow-lg hover:-translate-y-0.5 cursor-pointer' 
-          : 'opacity-75 cursor-not-allowed bg-slate-50/70 dark:bg-slate-900/70'
+      className={`group relative bg-white rounded-2xl border overflow-hidden transition-all duration-300 flex flex-col justify-between h-full ${
+        isAvailable
+          ? 'border-parchment-border hover:border-brand-300/80 shadow-soft-card hover:shadow-ambient hover:-translate-y-0.5 cursor-pointer'
+          : 'border-parchment-border/70 opacity-75 cursor-not-allowed bg-surface-muted/50'
       }`}
     >
-      {/* Image Container with compact aspect ratio */}
-      <div className="relative w-full aspect-square sm:aspect-[4/3] max-h-36 sm:max-h-52 overflow-hidden bg-slate-100 dark:bg-slate-800">
+      {/* Editorial 4:3 Food Photography */}
+      <div className="relative w-full aspect-[4/3] overflow-hidden bg-surface-muted">
         <img
           src={item.image}
           alt={item.name}
-          className={`w-full h-full object-cover transition-transform duration-300 ${
+          className={`w-full h-full object-cover transition-transform duration-500 ease-out ${
             isAvailable ? 'group-hover:scale-105' : 'grayscale contrast-75'
           }`}
           loading="lazy"
           decoding="async"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
 
-        {/* Sold Out Watermark Badge */}
+        {/* Sold Out Overlay */}
         {!isAvailable && (
-          <div className="absolute inset-0 bg-black/45 backdrop-blur-[1px] flex items-center justify-center z-20">
-            <span className="px-3 py-1 bg-red-600/95 text-white font-black text-xs sm:text-sm tracking-wider uppercase rounded-xl shadow-lg border border-red-400/30 rotate-[-6deg]">
-              Habis / Sold Out
+          <div className="absolute inset-0 bg-ink-primary/50 backdrop-blur-[1.5px] flex items-center justify-center z-20">
+            <span className="px-3 py-1 bg-white/95 text-ink-primary font-heading font-bold text-[11px] tracking-wider uppercase rounded-full shadow-md">
+              Stok Habis
             </span>
           </div>
         )}
 
-        {/* Tags Overlay */}
-        <div className="absolute top-2 left-2 flex flex-wrap gap-1 z-10">
-          {item.tags?.slice(0, 1).map((tag) => {
-            let customBg = 'bg-slate-900/80 text-white';
-            let icon = null;
+        {/* Curated Single Tag Badge (Top-Left) */}
+        {primaryTag && (
+          <div className="absolute top-2.5 left-2.5 z-10">{renderTagBadge()}</div>
+        )}
 
-            if (tag === 'Terlaris') {
-              customBg = 'bg-amber-500 text-white font-black';
-              icon = <Star className="w-2.5 h-2.5 fill-white" />;
-            } else if (tag === 'Pedas') {
-              customBg = 'bg-red-600 text-white font-black';
-              icon = <Flame className="w-2.5 h-2.5 fill-white" />;
-            } else if (tag === 'Rekomendasi') {
-              customBg = 'bg-orange-600 text-white font-black';
-              icon = <Star className="w-2.5 h-2.5 fill-white" />;
-            } else if (tag === 'Hemat') {
-              customBg = 'bg-emerald-600 text-white font-black';
-              icon = <Tag className="w-2.5 h-2.5 fill-white" />;
-            }
-
-            return (
-              <Badge
-                key={tag}
-                className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] uppercase tracking-wider shadow-xs border-none ${customBg}`}
-              >
-                {icon}
-                <span>{tag}</span>
-              </Badge>
-            );
-          })}
-        </div>
-
-        {/* Prep Time Badge */}
-        {item.preparationTimeMinutes && (
-          <Badge className="absolute bottom-1.5 right-1.5 bg-black/70 backdrop-blur-xs text-white border-none px-1.5 py-0.5 rounded text-[9px] flex items-center gap-0.5 font-semibold">
-            <Clock className="w-2.5 h-2.5 text-amber-400" />
-            <span>~{item.preparationTimeMinutes} m</span>
-          </Badge>
+        {/* Subtle Prep Time (Bottom-Right) */}
+        {item.preparationTimeMinutes && isAvailable && (
+          <span className="absolute bottom-2 right-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white/95 text-[10px] font-medium tabular-nums">
+            <Clock className="w-2.5 h-2.5 text-gold-100" />
+            <span>{item.preparationTimeMinutes} mnt</span>
+          </span>
         )}
       </div>
 
-      {/* Content Section */}
-      <CardContent className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-1.5">
-        <div>
-          <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-orange-600 transition-colors line-clamp-1 sm:line-clamp-2 leading-tight">
+      {/* Content Body */}
+      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+        <div className="space-y-1">
+          <h3 className="font-heading font-bold text-[13px] sm:text-[15px] text-ink-primary group-hover:text-brand-600 transition-colors line-clamp-2 leading-snug">
             {item.name}
           </h3>
-          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 line-clamp-1 sm:line-clamp-2 mt-0.5 leading-snug">
+          <p className="text-[11px] sm:text-xs text-ink-secondary line-clamp-2 leading-relaxed">
             {item.description}
           </p>
+          {hasOptions && isAvailable && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-muted pt-0.5">
+              <SlidersHorizontal className="w-2.5 h-2.5" />
+              <span>Bisa atur varian &amp; add-on</span>
+            </span>
+          )}
         </div>
 
-        {/* Price & Action Row */}
-        <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 mt-auto">
+        {/* Price & Action Bar */}
+        <div className="pt-2.5 border-t border-parchment-border/70 flex items-center justify-between gap-2 mt-auto">
           <div className="min-w-0">
-            <span className="font-black text-xs sm:text-sm text-orange-600 dark:text-orange-400 truncate block">
+            <span className="font-heading font-extrabold text-[13px] sm:text-[15px] text-ink-primary tabular-nums block truncate">
               {formatRupiah(item.price)}
             </span>
           </div>
 
-          {/* Add / Quantity Button */}
           <div className="shrink-0">
             {!isAvailable ? (
-              <span className="inline-flex items-center px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold text-[10px] sm:text-xs rounded-lg border border-slate-200 dark:border-slate-700">
+              <span className="inline-flex items-center px-2.5 py-1 bg-surface-muted text-ink-muted font-semibold text-[11px] rounded-xl">
                 Habis
               </span>
             ) : itemInCartCount > 0 && !hasOptions ? (
-              <div className="flex items-center gap-1 bg-orange-600 text-white p-0.5 rounded-lg shadow-sm">
-                <Button
-                  size="icon"
-                  variant="ghost"
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 bg-ink-primary text-white p-0.5 rounded-xl shadow-xs"
+              >
+                <button
+                  type="button"
                   onClick={handleMinusClick}
-                  className="w-5 h-5 sm:w-6 sm:h-6 hover:bg-orange-700 text-white rounded p-0"
-                  aria-label="Kurangi Jumlah"
+                  className="w-6 h-6 flex items-center justify-center hover:bg-white/15 rounded-lg transition-colors cursor-pointer"
+                  aria-label="Kurangi jumlah"
                 >
                   <Minus className="w-3 h-3" />
-                </Button>
-                <span className="font-black text-[11px] sm:text-xs px-1">{itemInCartCount}</span>
-                <Button
-                  size="icon"
-                  variant="ghost"
+                </button>
+                <span className="font-bold text-xs px-1.5 tabular-nums">
+                  {itemInCartCount}
+                </span>
+                <button
+                  type="button"
                   onClick={handleAddClick}
-                  className="w-5 h-5 sm:w-6 sm:h-6 hover:bg-orange-700 text-white rounded p-0"
-                  aria-label="Tambah Jumlah"
+                  className="w-6 h-6 flex items-center justify-center hover:bg-white/15 rounded-lg transition-colors cursor-pointer"
+                  aria-label="Tambah jumlah"
                 >
                   <Plus className="w-3 h-3" />
-                </Button>
+                </button>
               </div>
             ) : (
-              <Button
+              <button
+                type="button"
                 onClick={handleAddClick}
-                className="flex items-center gap-1 px-2 sm:px-2.5 h-6 sm:h-7 bg-orange-600 hover:bg-orange-700 active:scale-95 text-white font-extrabold text-[10px] sm:text-xs rounded-lg shadow-xs transition-all"
+                className="inline-flex items-center gap-1 h-8 px-2.5 sm:px-3 bg-brand-50 hover:bg-brand-500 text-brand-600 hover:text-white border border-brand-200/80 hover:border-brand-500 font-semibold text-[11px] sm:text-xs rounded-xl transition-all active:scale-95 cursor-pointer"
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3.5 h-3.5" strokeWidth={2.3} />
                 <span>{hasOptions ? 'Pilih' : 'Tambah'}</span>
                 {itemInCartCount > 0 && (
-                  <Badge className="ml-0.5 px-1 py-0 bg-white text-orange-600 rounded-full text-[9px] font-black border-none">
+                  <span className="ml-0.5 px-1.5 py-0.2 bg-brand-500 group-hover:bg-white text-white group-hover:text-brand-600 rounded-full text-[10px] font-bold tabular-nums">
                     {itemInCartCount}
-                  </Badge>
+                  </span>
                 )}
-              </Button>
+              </button>
             )}
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 });
 

@@ -2,8 +2,7 @@
 
 import * as React from "react"
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
-import { cn } from "@/lib/utils"
-import { X } from "lucide-react"
+import { cn } from "cn"
 
 type DrawerContextProps = {
   hasSnapPoints: boolean
@@ -26,7 +25,7 @@ function useDrawer() {
 
 function Drawer({
   modal = true,
-  showSwipeHandle = true,
+  showSwipeHandle = false,
   snapPoints,
   swipeDirection = "down",
   ...props
@@ -100,9 +99,8 @@ function DrawerSwipeHandle({
 function DrawerContent({
   className,
   children,
-  showCloseButton,
   ...props
-}: DrawerPrimitive.Popup.Props & { showCloseButton?: boolean }) {
+}: DrawerPrimitive.Popup.Props) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
   const swipeAxis =
     swipeDirection === "down" || swipeDirection === "up" ? "y" : "x"
@@ -158,15 +156,6 @@ function DrawerContent({
             )}
           >
             {children}
-            {showCloseButton && (
-              <DrawerPrimitive.Close
-                data-slot="drawer-close"
-                className="absolute top-3 right-3 rounded-full p-2 text-muted-foreground hover:text-foreground z-10 cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-                <span className="sr-only">Tutup</span>
-              </DrawerPrimitive.Close>
-            )}
           </DrawerPrimitive.Content>
         </DrawerPrimitive.Popup>
       </DrawerPrimitive.Viewport>

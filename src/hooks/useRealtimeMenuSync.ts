@@ -3,7 +3,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useCartStore } from '@/store/useCartStore';
-import { fetchSupabaseStoreSettings, fetchSupabaseVouchers } from '@/services/supabaseMenuService';
+import { fetchSupabaseStoreSettings, fetchSupabaseVouchers, USE_DUMMY_DATA } from '@/services/supabaseMenuService';
 
 /**
  * useRealtimeMenuSync
@@ -44,7 +44,7 @@ export function useRealtimeMenuSync() {
         { event: '*', schema: 'public', table: 'MenuItem' },
         (payload) => {
           console.log('⚡ [Realtime POS Sync]: MenuItem updated by Kasir App:', payload.eventType, payload.new || payload.old);
-          fetchMenuItems().catch((err) => console.warn('[RealtimeMenuSync] MenuItem refresh error:', err));
+          fetchMenuItems(true).catch((err) => console.warn('[RealtimeMenuSync] MenuItem refresh error:', err));
         }
       )
       .on(
@@ -52,7 +52,7 @@ export function useRealtimeMenuSync() {
         { event: '*', schema: 'public', table: 'AddOn' },
         (payload) => {
           console.log('⚡ [Realtime POS Sync]: AddOn updated by Kasir App:', payload.eventType, payload.new || payload.old);
-          fetchMenuItems().catch((err) => console.warn('[RealtimeMenuSync] AddOn refresh error:', err));
+          fetchMenuItems(true).catch((err) => console.warn('[RealtimeMenuSync] AddOn refresh error:', err));
         }
       )
       .on(
@@ -104,15 +104,21 @@ export function useRealtimeMenuSync() {
   }, [fetchMenuItems]);
 
   useEffect(() => {
-    // 1. Initial fetch on mount
+    // 1. Initial fetch on mount (akan mengambil MOCK_MENU_ITEMS jika USE_DUMMY_DATA = true)
     fetchMenuItems().catch(() => {});
+
+    // Jika mode dummy aktif, matikan Realtime WebSocket dan polling interval agar database Supabase tidak di-hit
+    if (USE_DUMMY_DATA) {
+      console.log('⚡ [RealtimeMenuSync] Mode Dummy aktif: Realtime WebSocket & Polling 15s dinonaktifkan.');
+      return;
+    }
 
     // 2. Initialize Realtime WebSocket channel
     initRealtimeSubscription();
 
     // 3. Fallback polling every 15s to safeguard against silent network stalls
     const pollInterval = setInterval(() => {
-      fetchMenuItems().catch(() => {});
+      fetchMenuItems(true).catch(() => {});
     }, 15000);
 
     // 4. Mobile & Tab Visibility Reconnection Engine
@@ -120,7 +126,7 @@ export function useRealtimeMenuSync() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         console.log('📱 [RealtimeMenuSync] App resumed from background. Syncing live data...');
-        fetchMenuItems().catch(() => {});
+        fetchMenuItems(true).catch(() => {});
 
         // If channel is not healthy, re-establish subscription
         if (!channelRef.current || (channelRef.current as any).state === 'closed') {
@@ -130,12 +136,12 @@ export function useRealtimeMenuSync() {
     };
 
     const handleWindowFocus = () => {
-      fetchMenuItems().catch(() => {});
+      fetchMenuItems(true).catch(() => {});
     };
 
     const handleOnline = () => {
       console.log('🌐 [RealtimeMenuSync] Device came back online. Reconnecting socket & fetching data...');
-      fetchMenuItems().catch(() => {});
+      fetchMenuItems(true).catch(() => {});
       initRealtimeSubscription();
     };
 

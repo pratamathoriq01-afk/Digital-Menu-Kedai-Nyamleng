@@ -6,9 +6,10 @@ import { ShieldCheck, Sparkles, CheckCircle2, Lock, ArrowRight } from 'lucide-re
 export default async function ConsentPage({
   searchParams,
 }: {
-  searchParams: { authorization_id?: string };
+  searchParams: Promise<{ authorization_id?: string }>;
 }) {
-  const authorizationId = searchParams?.authorization_id;
+  const resolvedParams = await searchParams;
+  const authorizationId = resolvedParams?.authorization_id;
 
   if (!authorizationId) {
     return (

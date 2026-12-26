@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Minus, Check, MessageSquare, Clock } from 'lucide-react';
+import { toast } from 'sonner';
 import { MenuItem, SelectedAddOn, SelectedVariant, AddOnOption } from '@/types/pos';
 import { useCartStore } from '@/store/useCartStore';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
@@ -17,6 +18,12 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
 }) => {
   const { addToCart } = useCartStore();
 
+  const lastItemRef = React.useRef<MenuItem | null>(item);
+  if (item) {
+    lastItemRef.current = item;
+  }
+  const displayItem = item || lastItemRef.current;
+
   const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
   const [selectedAddOns, setSelectedAddOns] = useState<SelectedAddOn[]>([]);
   const [itemNotes, setItemNotes] = useState('');
@@ -24,14 +31,14 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
 
   // Initialize defaults whenever item changes
   useEffect(() => {
-    if (item) {
+    if (displayItem) {
       setQuantity(1);
       setItemNotes('');
       setSelectedAddOns([]);
 
       // Auto-select first variant in required groups
       const defaultVariants: SelectedVariant[] = [];
-      item.variantGroups?.forEach((group) => {
+      displayItem.variantGroups?.forEach((group) => {
         if (group.options.length > 0) {
           defaultVariants.push({
             groupId: group.id,
@@ -44,9 +51,9 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
       });
       setSelectedVariants(defaultVariants);
     }
-  }, [item]);
+  }, [displayItem]);
 
-  if (!item) return null;
+  if (!displayItem) return null;
 
   const handleVariantSelect = (groupId: string, groupName: string, optionId: string, optionName: string, priceModifier: number) => {
     setSelectedVariants((prev) => {
@@ -86,7 +93,7 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
 
   const variantExtra = selectedVariants.reduce((acc, v) => acc + v.priceModifier, 0);
   const addOnExtra = selectedAddOns.reduce((acc, a) => acc + a.price, 0);
-  const unitPrice = item.price + variantExtra + addOnExtra;
+  const unitPrice = displayItem.price + variantExtra + addOnExtra;
   const totalPrice = unitPrice * quantity;
 
   const formatRupiah = (amount: number) => {
@@ -98,7 +105,9 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   };
 
   const handleConfirmAddToCart = () => {
-    addToCart(item, selectedVariants, selectedAddOns, itemNotes, quantity);
+    if (!displayItem) return;
+    addToCart(displayItem, selectedVariants, selectedAddOns, itemNotes, quantity);
+    toast.success(`${quantity}x ${displayItem.name} masuk keranjang`);
     onClose();
   };
 
@@ -116,15 +125,16 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
         {/* Header with image */}
         <div className="relative w-full h-48 sm:h-56 bg-parchment-soft shrink-0">
           <img
-            src={item.image}
-            alt={item.name}
+            src={displayItem.image}
+            alt={displayItem.name}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10"
+            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10 cursor-pointer"
             aria-label="Tutup Modal"
           >
             <X className="w-5 h-5" />
@@ -132,13 +142,13 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
 
           <div className="absolute bottom-4 left-4 right-4 text-white">
             <span className="text-[10px] uppercase font-bold tracking-wider text-amber-300">
-              SKU: {item.posSku}
+              SKU: {displayItem.posSku}
             </span>
-            <h2 className="text-xl font-extrabold">{item.name}</h2>
-            {item.preparationTimeMinutes && (
+            <h2 className="text-xl font-extrabold">{displayItem.name}</h2>
+            {displayItem.preparationTimeMinutes && (
               <p className="text-xs text-gray-200 flex items-center gap-1 mt-0.5">
                 <Clock className="w-3.5 h-3.5 text-amber-400" />
-                Estimasi waktu saji: ~{item.preparationTimeMinutes} menit
+                Estimasi waktu saji: ~{displayItem.preparationTimeMinutes} menit
               </p>
             )}
           </div>
@@ -148,17 +158,17 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
         <div className="p-5 overflow-y-auto space-y-6 flex-1 text-charcoal">
           {/* Description */}
           <p className="text-xs sm:text-sm text-gray-600 leading-relaxed bg-parchment-soft p-3 rounded-xl border border-parchment-border">
-            {item.description}
+            {displayItem.description}
           </p>
 
           {/* Variant Groups (Radio style) */}
-          {item.variantGroups?.map((group) => (
+          {displayItem.variantGroups?.map((group) => (
             <div key={group.id} className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-charcoal">{group.name}</h4>
                 {group.required && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-nyamleng-500 bg-nyamleng-50 px-2 py-0.5 rounded-md">
-                    Wajib Pilihh
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200/70">
+                    Wajib Pilih
                   </span>
                 )}
               </div>
@@ -183,15 +193,15 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
                         )
                       }
                       className={`flex items-center justify-between p-3 rounded-xl border text-xs font-semibold transition-all ${isSelected
-                          ? 'border-nyamleng-500 bg-nyamleng-50 text-nyamleng-600 shadow-xs'
-                          : 'border-parchment-border hover:bg-parchment-soft text-gray-700'
+                        ? 'border-nyamleng-500 bg-nyamleng-50 text-nyamleng-600 shadow-xs'
+                        : 'border-parchment-border hover:bg-parchment-soft text-gray-700'
                         }`}
                     >
                       <div className="flex items-center gap-2">
                         <div
                           className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected
-                              ? 'border-nyamleng-500 bg-nyamleng-500'
-                              : 'border-gray-300'
+                            ? 'border-nyamleng-500 bg-nyamleng-500'
+                            : 'border-gray-300'
                             }`}
                         >
                           {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
@@ -211,17 +221,19 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
           ))}
 
           {/* Add-On Groups (Kasir App Match) */}
-          {(!item.addOnGroups || item.addOnGroups.length === 0 || item.addOnGroups.every(g => g.options.length === 0)) ? (
+          {(!displayItem.addOnGroups || displayItem.addOnGroups.length === 0 || displayItem.addOnGroups.every(g => g.options.length === 0)) ? (
             <div className="text-center py-6 bg-parchment-soft rounded-2xl border border-parchment-border p-4 text-xs text-gray-500">
               <p className="font-bold text-charcoal">Tidak Ada Add-On Khusus</p>
               <p className="mt-0.5">Menu ini dapat langsung dimasukkan ke keranjang.</p>
             </div>
           ) : (
-            item.addOnGroups?.map((group) => (
+            displayItem.addOnGroups?.map((group) => (
               <div key={group.id} className="space-y-2.5 pt-2 border-t border-parchment-border">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-sm text-charcoal">{group.name}</h4>
-                  <span className="text-[10px] text-nyamleng-600 font-bold bg-nyamleng-50 px-2 py-0.5 rounded-md border border-nyamleng-200">
+                  <h4 className="font-heading font-bold text-sm text-ink-primary">
+                    {group.name.replace(/^[\p{Emoji}\s]+/u, '').trim() || group.name}
+                  </h4>
+                  <span className="text-[10px] text-brand-700 font-semibold bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200/70">
                     {group.isSingleSelect ? 'Pilih 1 (Opsional)' : 'Bisa Pilih Banyak'}
                   </span>
                 </div>
@@ -245,8 +257,8 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
                           )
                         }
                         className={`w-full flex items-center justify-between p-3 rounded-xl border text-xs font-semibold transition-all ${isSelected
-                            ? 'border-nyamleng-500 bg-nyamleng-50 text-nyamleng-600 shadow-xs'
-                            : 'border-parchment-border hover:bg-parchment-soft text-gray-700'
+                          ? 'border-nyamleng-500 bg-nyamleng-50 text-nyamleng-600 shadow-xs'
+                          : 'border-parchment-border hover:bg-parchment-soft text-gray-700'
                           }`}
                       >
                         <div className="flex items-center gap-2">
@@ -312,11 +324,12 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
 
           {/* Add to Cart CTA */}
           <button
+            type="button"
             onClick={handleConfirmAddToCart}
-            className="flex-1 py-3 px-4 bg-nyamleng-500 hover:bg-nyamleng-600 active:scale-98 text-white font-extrabold text-sm rounded-xl shadow-md flex items-center justify-between transition-all"
+            className="flex-1 py-3 px-4 bg-brand-500 hover:bg-brand-600 active:scale-[0.99] text-white font-heading font-bold text-sm rounded-xl shadow-md shadow-brand-500/20 flex items-center justify-between transition-all cursor-pointer"
           >
             <span>Tambah ke Keranjang</span>
-            <span>{formatRupiah(totalPrice)}</span>
+            <span className="tabular-nums">{formatRupiah(totalPrice)}</span>
           </button>
         </div>
       </div>

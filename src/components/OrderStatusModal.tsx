@@ -308,6 +308,7 @@ export const OrderStatusModal: React.FC = () => {
             </div>
           </div>
           <button
+            type="button"
             onClick={() => toggleOrderStatus(false)}
             className="p-1.5 hover:bg-white/10 rounded-full transition-colors cursor-pointer"
             aria-label="Tutup Tracking"

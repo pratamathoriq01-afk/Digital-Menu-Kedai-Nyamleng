@@ -138,8 +138,8 @@ export async function GET(request: NextRequest) {
           provider: 'GOOGLE',
         };
 
-        const encodedUser = Buffer.from(JSON.stringify(customerPayload)).toString('base64url');
-        const redirectUrl = new URL(`/?login_success=true&user=${encodedUser}`, origin);
+        // Redirect cleanly without exposing base64 user payload in query string
+        const redirectUrl = new URL('/?auth=success', origin);
 
         const response = NextResponse.redirect(redirectUrl);
         response.cookies.set('kedai_nyamleng_user', JSON.stringify(customerPayload), {

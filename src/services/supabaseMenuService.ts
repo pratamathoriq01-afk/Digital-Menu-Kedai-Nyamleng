@@ -1,5 +1,28 @@
 import { supabase } from '@/lib/supabaseClient';
 import { MenuItem, AddOnOption, AddOnGroup, StoreSettings, VariantGroup } from '@/types/pos';
+import { MOCK_MENU_ITEMS, MOCK_CATEGORIES } from '@/data/mockMenu';
+
+/**
+ * Toggle switch untuk mode development lokal agar tidak terus-menerus memanggil database Supabase.
+ * Default adalah FALSE (selalu gunakan live Supabase di produksi).
+ * Untuk memaksa data dummy lokal, set NEXT_PUBLIC_USE_DUMMY_DATA="true" di .env.local
+ */
+export const USE_DUMMY_DATA = process.env.NEXT_PUBLIC_USE_DUMMY_DATA === 'true';
+
+export type MenuDataSource = 'live' | 'demo_fallback' | 'dummy_dev';
+
+export const getCuratedDemoMenuItems = (): MenuItem[] => {
+  const catMap = new Map(MOCK_CATEGORIES.map((c) => [c.id, c.name]));
+  return MOCK_MENU_ITEMS.map((item) => {
+    const rawCat = item.categoryName || catMap.get(item.categoryId) || item.categoryId;
+    const normalizedSlug = mapCategoryToSlug(rawCat);
+    return {
+      ...item,
+      categoryId: normalizedSlug,
+      categoryName: rawCat,
+    };
+  });
+};
 
 // Mapping kategori Kasir App → slug yang digunakan di Menu Digital
 export const CATEGORY_SLUG_MAP: Record<string, string> = {
@@ -81,6 +104,10 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
  * Fetch Store Settings (Operating Hours, Open/Closed Switch, Status Message)
  */
 export const fetchSupabaseStoreSettings = async (): Promise<StoreSettings> => {
+  if (USE_DUMMY_DATA) {
+    return DEFAULT_STORE_SETTINGS;
+  }
+
   try {
     const { data, error } = await supabase
       .from('StoreSettings')
@@ -140,7 +167,44 @@ export const updateSupabaseStoreSettings = async (settings: Partial<StoreSetting
   }
 };
 
+export const fetchMenuWithResilience = async (): Promise<{
+  items: MenuItem[];
+  dataSource: MenuDataSource;
+}> => {
+  const forceDemoParam =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('demo') === 'true';
+
+  if (USE_DUMMY_DATA || forceDemoParam) {
+    return {
+      items: getCuratedDemoMenuItems(),
+      dataSource: forceDemoParam ? 'demo_fallback' : 'dummy_dev',
+    };
+  }
+
+  const liveItems = await fetchSupabaseMenuItemsRaw();
+  if (liveItems.length > 0) {
+    return { items: liveItems, dataSource: 'live' };
+  }
+
+  // Graceful Portfolio Fallback: jika Supabase sedang paused/standby, tetap tampilkan katalog demo
+  console.warn('[Menu Resilience] Supabase live menu kosong/standby. Mengaktifkan Katalog Demo Fallback.');
+  return {
+    items: getCuratedDemoMenuItems(),
+    dataSource: 'demo_fallback',
+  };
+};
+
 export const fetchSupabaseMenuItems = async (): Promise<MenuItem[]> => {
+  const { items } = await fetchMenuWithResilience();
+  return items;
+};
+
+const fetchSupabaseMenuItemsRaw = async (): Promise<MenuItem[]> => {
+  if (USE_DUMMY_DATA) {
+    return getCuratedDemoMenuItems();
+  }
+
   try {
     const { data, error } = await supabase
       .from('MenuItem')
@@ -410,18 +474,38 @@ export const fetchSupabaseMenuItems = async (): Promise<MenuItem[]> => {
         });
       }
 
+      // Curated tags (avoid spamming every card with "Terlaris")
+      const lowerName = (item.name || '').toLowerCase();
+      const curatedTags: MenuItem['tags'] = [];
+      if (isPaketItem) {
+        curatedTags.push('Hemat');
+      } else if (
+        lowerName.includes('geprek') ||
+        lowerName.includes('rica') ||
+        lowerName.includes('pedas') ||
+        lowerName.includes('balado')
+      ) {
+        curatedTags.push('Pedas');
+      } else if (
+        lowerName.includes('nyamleng') ||
+        lowerName.includes('spesial') ||
+        lowerName.includes('komplit')
+      ) {
+        curatedTags.push('Rekomendasi');
+      }
+
       return {
         id: item.id,
         posSku: item.id ? item.id.slice(-6).toUpperCase() : 'SKU-001',
         name: item.name,
-        description: item.description || `Menu pilihan khas Kedai Nyamleng - ${item.name}.`,
+        description: item.description || `Hidangan pilihan khas Kedai Nyamleng, dimasak fresh saat dipesan.`,
         price: Number(item.price),
         categoryId: categorySlug,
         categoryName: item.category || 'Menu Utama',
         image: item.imageUrl || getFallbackImage(categorySlug),
-        tags: ['Terlaris'],
+        tags: curatedTags,
         isAvailable: item.isActive !== undefined ? Boolean(item.isActive) : true,
-        preparationTimeMinutes: 7,
+        preparationTimeMinutes: isDrink ? 4 : 8,
         variantGroups: [],
         addOnGroups,
         allowedAddOnCategories: item.allowedAddOnCategories || [],
@@ -459,6 +543,36 @@ const getFallbackImage = (categorySlug: string): string => {
 };
 
 export const fetchSupabaseVouchers = async (): Promise<any[]> => {
+  if (USE_DUMMY_DATA) {
+    return [
+      {
+        id: 'v-1',
+        code: 'NYAMLENGHERO',
+        title: 'Diskon Spesial Menu Rp 10.000',
+        description: 'Potongan Rp 10.000 untuk seluruh menu makanan & minuman (Min. Belanja Rp 40.000).',
+        discountType: 'FIXED',
+        discountValue: 10000,
+        minSubtotal: 40000,
+        applicableOrderType: 'ALL',
+        validUntil: '2026-12-31',
+        isActive: true,
+      },
+      {
+        id: 'v-2',
+        code: 'MALANGHEMAT',
+        title: 'Diskon Hemat 15% All Menu',
+        description: 'Potongan 15% untuk seluruh menu makanan & minuman (Maks. Diskon Rp 15.000).',
+        discountType: 'PERCENTAGE',
+        discountValue: 15,
+        minSubtotal: 30000,
+        maxDiscount: 15000,
+        applicableOrderType: 'ALL',
+        validUntil: '2026-12-31',
+        isActive: true,
+      },
+    ];
+  }
+
   try {
     const { data, error } = await supabase
       .from('Voucher')

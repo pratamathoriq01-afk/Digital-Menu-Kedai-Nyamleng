@@ -42,37 +42,78 @@ module.exports = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Semantic Enterprise Warm Culinary Palette
+        surface: {
+          canvas: '#FAF8F5',
+          card: '#FFFFFF',
+          muted: '#F3EFEA',
+          subtle: '#EAE4DB',
+        },
+        ink: {
+          primary: '#181412',
+          secondary: '#57504B',
+          muted: '#8C837C',
+        },
+        brand: {
+          50: '#FDF1EC',
+          100: '#FAE2D7',
+          200: '#F3C2AE',
+          300: '#E89B7D',
+          400: '#DA6D46',
+          500: '#C8431B', // Artisan Terracotta Primary
+          600: '#A83513', // Hover
+          700: '#8A2A0E',
+          800: '#6D210C',
+          900: '#4A1508',
+        },
+        forest: {
+          50: '#ECF5F0',
+          100: '#D1E7DC',
+          200: '#A7D0BC',
+          500: '#1B6B49',
+          600: '#145338', // Heritage Emerald Accent
+          700: '#0E3D29',
+        },
+        gold: {
+          50: '#FDF8EC',
+          100: '#F9ECCB',
+          500: '#C88A1E',
+          600: '#A66F12',
+        },
+        // Harmonized legacy tokens so all existing modals inherit the enterprise palette
         nyamleng: {
-          50: '#fff5f2',
-          100: '#ffe8e1',
-          200: '#ffd0c4',
-          300: '#ffab99',
-          400: '#ff775a',
-          500: '#e64a19', // Primary Brand Terracotta Persimmon
-          600: '#ac2d00', // Dark Accent
-          700: '#872100',
-          800: '#5b1700',
-          900: '#3b0900',
+          50: '#FDF1EC',
+          100: '#FAE2D7',
+          200: '#F3C2AE',
+          300: '#E89B7D',
+          400: '#DA6D46',
+          500: '#C8431B',
+          600: '#A83513',
+          700: '#8A2A0E',
+          800: '#6D210C',
+          900: '#4A1508',
         },
         charcoal: {
-          DEFAULT: '#2D2D2D',
-          light: '#424242',
-          dark: '#1B1C1C',
+          DEFAULT: '#181412',
+          light: '#57504B',
+          dark: '#0F0C0B',
         },
         parchment: {
-          DEFAULT: '#FBF9F9',
-          soft: '#F5F5F1',
+          DEFAULT: '#FAF8F5',
+          soft: '#F3EFEA',
           card: '#FFFFFF',
-          border: '#E8E5E1',
-        }
+          border: '#E7E1D8',
+        },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        heading: ['Lexend', 'Inter', 'sans-serif'],
+        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        heading: ['var(--font-jakarta)', 'Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        'soft-card': '0 4px 20px -2px rgba(45, 45, 45, 0.06)',
-        'floating-cart': '0 10px 30px -5px rgba(230, 74, 25, 0.3)',
+        'ambient': '0 1px 2px rgba(24, 20, 18, 0.04), 0 8px 24px -6px rgba(24, 20, 18, 0.06)',
+        'ambient-lg': '0 4px 12px rgba(24, 20, 18, 0.06), 0 20px 40px -12px rgba(24, 20, 18, 0.12)',
+        'soft-card': '0 1px 2px rgba(24, 20, 18, 0.04), 0 6px 18px -4px rgba(24, 20, 18, 0.05)',
+        'floating-cart': '0 12px 32px -6px rgba(24, 20, 18, 0.28)',
       },
       borderRadius: {
         lg: "var(--radius)",

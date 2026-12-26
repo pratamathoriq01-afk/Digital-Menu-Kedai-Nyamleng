@@ -17,11 +17,12 @@ import {
 import { supabase } from '@/lib/supabaseClient';
 import { createSupabaseTransaction } from '@/services/supabaseOrderService';
 import { 
-  fetchSupabaseMenuItems, 
+  fetchMenuWithResilience,
   fetchSupabaseVouchers,
   fetchSupabaseStoreSettings,
   updateSupabaseStoreSettings,
-  DEFAULT_STORE_SETTINGS
+  DEFAULT_STORE_SETTINGS,
+  MenuDataSource
 } from '@/services/supabaseMenuService';
 
 
@@ -64,6 +65,7 @@ export const INITIAL_VOUCHERS: Voucher[] = [
 
 interface CartState {
   menuItems: MenuItem[];
+  menuDataSource: MenuDataSource;
   isLoadingMenu: boolean;
   cartItems: CartItem[];
   orderType: OrderType;
@@ -95,7 +97,7 @@ interface CartState {
   availableVouchers: Voucher[];
 
   // Menu Operations
-  fetchMenuItems: () => Promise<void>;
+  fetchMenuItems: (isBackground?: boolean) => Promise<void>;
 
   // Setters
   setOrderType: (type: OrderType) => void;
@@ -148,7 +150,8 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       menuItems: [],
-      isLoadingMenu: false,
+      menuDataSource: 'live',
+      isLoadingMenu: true,
       cartItems: [],
       orderType: 'TAKEAWAY',
       deliveryCourier: 'GRAB_SEND',
@@ -265,14 +268,18 @@ export const useCartStore = create<CartState>()(
         }
       },
 
-      fetchMenuItems: async () => {
-        set({ isLoadingMenu: true });
+      fetchMenuItems: async (isBackground = false) => {
+        if (!isBackground && get().menuItems.length === 0) {
+          set({ isLoadingMenu: true });
+        }
         try {
-          const [items, vouchers, settings] = await Promise.all([
-            fetchSupabaseMenuItems(),
+          const [menuResult, vouchers, settings] = await Promise.all([
+            fetchMenuWithResilience(),
             fetchSupabaseVouchers(),
             fetchSupabaseStoreSettings(),
           ]);
+
+          const items = menuResult.items;
 
           // Reconcile items currently in cart against live menu items from Kasir App
           const currentCart = get().cartItems;
@@ -290,13 +297,14 @@ export const useCartStore = create<CartState>()(
                 ...cartItem,
                 menuItem: liveItem,
                 unitPrice: updatedUnitPrice,
-                subtotal: updatedUnitPrice * cartItem.quantity,
+                itemSubtotal: updatedUnitPrice * cartItem.quantity,
               };
             });
           }
 
           set({
             menuItems: items,
+            menuDataSource: menuResult.dataSource,
             cartItems: reconciledCart,
             availableVouchers: vouchers && vouchers.length > 0 ? vouchers : get().availableVouchers,
             storeSettings: settings || get().storeSettings,

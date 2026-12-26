@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  ShieldCheck, 
-  Lock, 
-  ArrowRight, 
+import {
+  ShieldCheck,
+  Lock,
+  ArrowRight,
   AlertCircle,
   Loader2,
   CheckCircle2,
@@ -12,9 +12,9 @@ import {
   Mail,
   ArrowLeft
 } from 'lucide-react';
-import { 
-  CustomerUser, 
-  syncCustomerToSupabase, 
+import {
+  CustomerUser,
+  syncCustomerToSupabase,
   createQuickDeviceUser,
   signInWithSupabaseSSOAuth,
   getRecentCustomerAccounts
@@ -58,7 +58,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
 
     try {
       const syncedUser = await signInWithSupabaseSSOAuth(selectedEmail, selectedName, provider);
-      
+
       // Dispatch Security Consent Notice Email
       fetch('/api/email/send-security-notice', {
         method: 'POST',
@@ -91,7 +91,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
       }
 
       const redirectUrl = typeof window !== 'undefined' && window
-        ? `${(window as any).location.origin}/` 
+        ? `${(window as any).location.origin}/`
         : 'https://digital-menu-kedai-nyamleng.vercel.app/';
 
       // Layer 1: Attempt official Supabase OAuth Sign In
@@ -150,7 +150,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
     try {
       const syncedUser = await signInWithSupabaseSSOAuth(cleanEmail, cleanEmail.split('@')[0], 'EMAIL');
       setSuccessNotice(isSignUpMode ? 'Akun berhasil dibuat! Mengalihkan...' : 'Berhasil masuk! Mengalihkan...');
-      
+
       setTimeout(() => {
         setIsSubmitting(false);
         onLoginSuccess(syncedUser);
@@ -165,7 +165,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
   return (
     <ResponsiveModal
       open={isOpen}
-      onOpenChange={(open) => !open}
+      onOpenChange={(open: boolean) => !open}
       showCloseButton={false}
       desktopClassName="sm:max-w-md p-0 bg-transparent border-none shadow-none"
       mobileClassName="max-h-[92vh] p-0 bg-transparent border-none shadow-none"
@@ -173,7 +173,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
       {/* MODE 1: MAIN SSO SIGN-IN UI (Google & Apple ID Only) */}
       {stepMode === 'FIGMA_MAIN' && (
         <div className="w-full max-w-sm sm:max-w-md bg-[#18181b] text-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 space-y-6 animate-slide-up relative overflow-hidden">
-          
+
           {/* Brand Header */}
           <div className="text-center space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center mx-auto mb-3">
@@ -267,7 +267,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
       {/* MODE 2: EXACT GOOGLE ACCOUNT CHOOSER ("Pilih akun - Lanjutkan ke Kedai Nyamleng") */}
       {stepMode === 'GOOGLE_ACCOUNT_CHOOSER' && (
         <div className="w-full max-w-md bg-[#1f1f1f] text-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 space-y-6 animate-slide-up relative overflow-hidden">
-          
+
           {/* Top Google Header */}
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-2">
@@ -390,7 +390,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
       {/* MODE 3: ENTER OTHER GOOGLE EMAIL */}
       {stepMode === 'ENTER_OTHER_GOOGLE_EMAIL' && (
         <div className="w-full max-w-md bg-[#1f1f1f] text-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 space-y-6 animate-slide-up relative overflow-hidden">
-          
+
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <button
               type="button"
