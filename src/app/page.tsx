@@ -38,6 +38,7 @@ import {
 import { MenuItem, OFFICIAL_STORE_WA } from '@/types/pos';
 import { supabase } from '@/lib/supabaseClient';
 import { useRealtimeMenuSync } from '@/hooks/useRealtimeMenuSync';
+import { isDemoMode } from '@/lib/demoMode';
 
 export default function Home() {
   // 1. Centralized Realtime & Mobile Wake Sync
@@ -347,6 +348,21 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-surface-canvas text-ink-primary font-sans flex flex-col">
       {/* 1. Single Compact Sticky App-Shell Navbar */}
+      {isMounted && isDemoMode() && (
+        <div className="bg-emerald-950 text-emerald-50 border-b border-emerald-800/70 px-4 py-2 text-xs">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="font-semibold">
+                Mode Simulasi Menu Digital AI (Data Fiktif · Built by Strata Labs)
+              </span>
+            </div>
+            <span className="text-[11px] text-emerald-200/90">
+              Buka 24 Jam · Pesanan simulasi tidak dikirim ke dapur nyata
+            </span>
+          </div>
+        </div>
+      )}
       <Header
         onOpenSidebarDrawer={() => setIsSidebarDrawerOpen(true)}
         currentUser={currentUser}

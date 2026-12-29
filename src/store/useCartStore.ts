@@ -15,6 +15,7 @@ import {
   Voucher 
 } from '@/types/pos';
 import { supabase } from '@/lib/supabaseClient';
+import { isDemoMode } from '@/lib/demoMode';
 import { createSupabaseTransaction } from '@/services/supabaseOrderService';
 import { 
   fetchMenuWithResilience,
@@ -548,10 +549,11 @@ export const useCartStore = create<CartState>()(
 
       submitOrder: async (paymentMethod = 'QRIS', explicitOrder?: OrderPayload) => {
         const state = get();
+        const demo = isDemoMode();
         let newOrder = explicitOrder;
 
         if (!newOrder) {
-          const orderId = `KDN-${Date.now().toString().slice(-6)}`;
+          const orderId = `${demo ? 'DEMO' : 'KDN'}-${Date.now().toString().slice(-6)}`;
           let fullNotes = state.orderNotes || '';
           if (state.orderType === 'DELIVERY' && state.deliveryAddress) {
             fullNotes = `Alamat: ${state.deliveryAddress}${state.addressNotes ? ` (Patokan: ${state.addressNotes})` : ''} | ${fullNotes}`;
@@ -559,9 +561,9 @@ export const useCartStore = create<CartState>()(
 
           newOrder = {
             orderId,
-            customerName: state.customerName || 'Pelanggan Kedai',
-            customerEmail: state.customerEmail || OFFICIAL_STORE_EMAIL,
-            customerPhone: state.customerPhone || OFFICIAL_STORE_WA,
+            customerName: state.customerName || (demo ? 'Pengunjung Simulasi' : 'Pelanggan Kedai'),
+            customerEmail: state.customerEmail || (demo ? 'demo@stratalabs.id' : OFFICIAL_STORE_EMAIL),
+            customerPhone: state.customerPhone || (demo ? '081200000000' : OFFICIAL_STORE_WA),
             orderType: state.orderType,
             deliveryCourier: state.orderType === 'DELIVERY' ? state.deliveryCourier : undefined,
             orderNotes: fullNotes,
@@ -588,6 +590,11 @@ export const useCartStore = create<CartState>()(
           isCheckoutOpen: false,
           isOrderStatusOpen: true,
         }));
+
+        // In Demo Mode (?demo=true), NEVER touch production Supabase or send real email/WA receipts
+        if (demo) {
+          return newOrder;
+        }
 
         // 1. Sync Transaction to Master Supabase POS Database
         createSupabaseTransaction(newOrder).catch((err) => {

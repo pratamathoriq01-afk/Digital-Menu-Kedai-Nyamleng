@@ -1,8 +1,12 @@
 import { supabase } from '@/lib/supabaseClient';
 import { OrderPayload, Voucher } from '@/types/pos';
 import { INITIAL_VOUCHERS } from '@/store/useCartStore';
+import { isDemoMode } from '@/lib/demoMode';
 
 export const createSupabaseTransaction = async (order: OrderPayload) => {
+  if (isDemoMode()) {
+    return { success: true, txData: [order] };
+  }
   try {
     const hppTotal = order.items.reduce((acc, item) => {
       const itemHpp = (item.menuItem as any).hpp || Math.round(item.unitPrice * 0.5);
@@ -92,6 +96,9 @@ export const createSupabaseTransaction = async (order: OrderPayload) => {
 };
 
 export const fetchSupabaseVouchers = async (): Promise<Voucher[]> => {
+  if (isDemoMode()) {
+    return INITIAL_VOUCHERS;
+  }
   try {
     const { data, error } = await supabase
       .from('Voucher')

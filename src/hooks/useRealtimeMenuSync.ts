@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useCartStore } from '@/store/useCartStore';
 import { fetchSupabaseStoreSettings, fetchSupabaseVouchers, USE_DUMMY_DATA } from '@/services/supabaseMenuService';
+import { isDemoMode } from '@/lib/demoMode';
 
 /**
  * useRealtimeMenuSync
@@ -107,9 +108,9 @@ export function useRealtimeMenuSync() {
     // 1. Initial fetch on mount (akan mengambil MOCK_MENU_ITEMS jika USE_DUMMY_DATA = true)
     fetchMenuItems().catch(() => {});
 
-    // Jika mode dummy aktif, matikan Realtime WebSocket dan polling interval agar database Supabase tidak di-hit
-    if (USE_DUMMY_DATA) {
-      console.log('⚡ [RealtimeMenuSync] Mode Dummy aktif: Realtime WebSocket & Polling 15s dinonaktifkan.');
+    // Jika mode dummy atau ?demo=true aktif, matikan Realtime WebSocket dan polling interval agar database Supabase tidak di-hit
+    if (USE_DUMMY_DATA || isDemoMode()) {
+      console.log('⚡ [RealtimeMenuSync] Mode Simulasi/Dummy aktif: Realtime WebSocket & Polling 15s dinonaktifkan.');
       return;
     }
 

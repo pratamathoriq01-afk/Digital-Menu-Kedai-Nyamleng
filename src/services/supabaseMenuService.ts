@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabaseClient';
 import { MenuItem, AddOnOption, AddOnGroup, StoreSettings, VariantGroup } from '@/types/pos';
 import { MOCK_MENU_ITEMS, MOCK_CATEGORIES } from '@/data/mockMenu';
+import { isDemoMode, DEMO_STORE_SETTINGS } from '@/lib/demoMode';
 
 /**
  * Toggle switch untuk mode development lokal agar tidak terus-menerus memanggil database Supabase.
@@ -104,6 +105,9 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
  * Fetch Store Settings (Operating Hours, Open/Closed Switch, Status Message)
  */
 export const fetchSupabaseStoreSettings = async (): Promise<StoreSettings> => {
+  if (isDemoMode()) {
+    return DEMO_STORE_SETTINGS;
+  }
   if (USE_DUMMY_DATA) {
     return DEFAULT_STORE_SETTINGS;
   }
@@ -145,6 +149,9 @@ export const fetchSupabaseStoreSettings = async (): Promise<StoreSettings> => {
  * Update Store Settings in Supabase
  */
 export const updateSupabaseStoreSettings = async (settings: Partial<StoreSettings>): Promise<boolean> => {
+  if (isDemoMode()) {
+    return true;
+  }
   try {
     const payload = {
       id: 'default',
@@ -171,11 +178,7 @@ export const fetchMenuWithResilience = async (): Promise<{
   items: MenuItem[];
   dataSource: MenuDataSource;
 }> => {
-  const forceDemoParam =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('demo') === 'true';
-
-  if (USE_DUMMY_DATA || forceDemoParam) {
+  if (USE_DUMMY_DATA || isDemoMode()) {
     return {
       items: getCuratedDemoMenuItems(),
       dataSource: forceDemoParam ? 'demo_fallback' : 'dummy_dev',
